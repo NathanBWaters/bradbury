@@ -2,7 +2,7 @@
  * Bradbury 1000 — Offline-Capable Service Worker (Network-First Navigations + Stale-While-Revalidate Assets)
  * Ensures all 442 works and static /read/day-* + /read/series/* pages work seamlessly offline.
  */
-const CACHE_NAME = 'bradbury-1000-pwa-v6';
+const CACHE_NAME = 'bradbury-1000-pwa-v7';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -61,8 +61,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-First for HTML navigation requests so deploys deliver fresh index.html immediately
-  if (request.mode === 'navigate' || request.destination === 'document') {
+  // Network-First for HTML navigation requests and manifest so deploys deliver fresh shell & PWA config immediately
+  if (
+    request.mode === 'navigate' ||
+    request.destination === 'document' ||
+    url.pathname === '/manifest.webmanifest'
+  ) {
     event.respondWith(
       fetch(request)
         .then((networkResponse) => {

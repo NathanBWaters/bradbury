@@ -139,6 +139,7 @@ async function assertCleanMobilePage(cdp, label) {
     const winWidth = window.innerWidth;
     const h1Count = document.querySelectorAll('h1').length;
     const buttons = Array.from(document.querySelectorAll('button')).filter(b => {
+      if (b.closest('[popover]') && !b.closest('[popover]').matches(':popover-open')) return false;
       const s = getComputedStyle(b);
       const r = b.getBoundingClientRect();
       return s.display !== 'none' && s.visibility !== 'hidden' && r.width > 0 && r.height > 0;
@@ -149,13 +150,31 @@ async function assertCleanMobilePage(cdp, label) {
         return { id: b.id || b.className, w: Math.round(r.width), h: Math.round(r.height) };
       })
       .filter(x => x.w < 24 || x.h < 24);
+    const mastheadBtns = Array.from(document.querySelectorAll('.masthead-inner button, .masthead-inner a')).filter(el => {
+      if (el.closest('[popover]')) return false;
+      const s = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return s.display !== 'none' && s.visibility !== 'hidden' && r.width > 0 && r.height > 0;
+    });
+    const mastheadOverlaps = [];
+    for (let i = 0; i < mastheadBtns.length; i++) {
+      for (let j = i + 1; j < mastheadBtns.length; j++) {
+        const a = mastheadBtns[i].getBoundingClientRect();
+        const b = mastheadBtns[j].getBoundingClientRect();
+        if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+            Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) {
+          mastheadOverlaps.push([mastheadBtns[i].id || mastheadBtns[i].textContent.trim(), mastheadBtns[j].id || mastheadBtns[j].textContent.trim()]);
+        }
+      }
+    }
     return {
       path: location.pathname + location.search,
       docWidth,
       winWidth,
       hasOverflow: docWidth > winWidth + 1,
       h1Count,
-      undersized
+      undersized,
+      mastheadOverlaps
     };
   })()`);
   assert.equal(
@@ -168,6 +187,11 @@ async function assertCleanMobilePage(cdp, label) {
     check.undersized.length,
     0,
     `[${label}] All visible buttons must be >=24x24px (WCAG 2.2 AA), found: ${JSON.stringify(check.undersized)}`
+  );
+  assert.equal(
+    check.mastheadOverlaps.length,
+    0,
+    `[${label}] Masthead controls must never overlap, found: ${JSON.stringify(check.mastheadOverlaps)}`
   );
   return check;
 }
@@ -204,7 +228,7 @@ async function runFunnelTests(tag = 'funnel') {
       await sleep(200);
     }
 
-    // 1. HOME FUNNEL VIEW (/): Unlit 0-day streak, Folio SVG Mascot, 7-day strip & Sound toggle
+    // 1. HOME FUNNEL VIEW (/): Unlit 0-day streak, Folio SVG Mascot, 7-day strip & Preferences Popover
     await assertCleanMobilePage(cdp, 'Home (/)');
     const homeMetrics = await cdp.eval(`(() => {
       const masthead = document.querySelector('.masthead');
@@ -213,6 +237,7 @@ async function runFunnelTests(tag = 'funnel') {
       const autoBtn = document.getElementById('adventure-auto-btn');
       const customBtn = document.getElementById('adventure-custom-btn');
       const streakBtn = document.getElementById('topbar-ledger-btn');
+      const menuBtn = document.getElementById('topbar-menu-btn');
       const soundBtn = document.getElementById('sound-toggle-btn');
       const folioSvg = document.querySelector('#home-funnel-view .folio-svg');
       const weekCells = document.querySelectorAll('#home-streak-preview .duo-day-col').length;
@@ -225,9 +250,11 @@ async function runFunnelTests(tag = 'funnel') {
         customVisible: Boolean(customBtn && customBtn.getBoundingClientRect().top < window.innerHeight - 60),
         initialStreakText: streakBtn?.querySelector('.ledger-pill-part')?.textContent?.trim(),
         initialStreakUnlit: streakBtn?.classList.contains('is-unlit'),
+        hasMenuTrigger: Boolean(menuBtn),
         soundBtnPressed: soundBtn?.getAttribute('aria-pressed'),
         hasFolioSvg: Boolean(folioSvg),
-        weekCells
+        weekCells,
+        htmlOverflowX: getComputedStyle(document.documentElement).overflowX
       };
     })()`);
     console.log('1. Home Funnel Metrics:', JSON.stringify(homeMetrics));
@@ -239,17 +266,23 @@ async function runFunnelTests(tag = 'funnel') {
     assert.equal(homeMetrics.customVisible, true, 'Path B (Choose a Type & Genre) must be visible above fold');
     assert.equal(homeMetrics.initialStreakText, '0', 'Unstarted Duolingo streak pill must show 0, not fake 1');
     assert.equal(homeMetrics.initialStreakUnlit, true, 'Unstarted streak pill must have is-unlit styling');
+    assert.equal(homeMetrics.hasMenuTrigger, true, 'TopBar preferences popover trigger must render');
     assert.equal(homeMetrics.soundBtnPressed, 'true', 'Sound effects must be enabled by default');
     assert.equal(homeMetrics.hasFolioSvg, true, 'Folio the Lantern Owl SVG mascot must render in Home hero');
     assert.equal(homeMetrics.weekCells, 7, 'Duolingo 7-day calendar strip must render 7 day nodes');
+    assert.notEqual(homeMetrics.htmlOverflowX, 'hidden', 'html must not set overflow-x: hidden so Android edge-to-edge scrolling works');
 
-    // Toggle sound off and back on + tap Folio mascot for interactive hop
+    // Open TopBar preferences popover, toggle sound off and back on, then close + tap Folio mascot
+    await cdp.eval(`document.getElementById('topbar-menu-btn').click()`);
+    await sleep(180);
     await cdp.eval(`document.getElementById('sound-toggle-btn').click()`);
     await sleep(150);
     assert.equal(await cdp.eval(`document.getElementById('sound-toggle-btn').getAttribute('aria-pressed')`), 'false');
     await cdp.eval(`document.getElementById('sound-toggle-btn').click()`);
     await sleep(150);
     assert.equal(await cdp.eval(`document.getElementById('sound-toggle-btn').getAttribute('aria-pressed')`), 'true');
+    await cdp.eval(`document.getElementById('topbar-menu-btn').click()`);
+    await sleep(150);
 
     await cdp.eval(`document.querySelector('#home-funnel-view .folio-mascot-wrap').click()`);
     await sleep(200);
@@ -514,9 +547,20 @@ async function runFunnelTests(tag = 'funnel') {
     const momentumVisible = await cdp.eval(`Boolean(document.getElementById('streak-celebration-banner'))`);
     assert.equal(momentumVisible, true, 'Home momentum callout must appear once works are read');
 
-    await cdp.eval(`document.getElementById('theme-toggle-btn').click()`);
-    await sleep(300);
-    assert.equal(await cdp.eval(`document.documentElement.getAttribute('data-theme')`), 'nocturnal');
+    await cdp.eval(`document.getElementById('topbar-menu-btn').click()`);
+    await sleep(200);
+    await cdp.eval(`document.getElementById('topbar-theme-nocturnal').click()`);
+    await sleep(250);
+    await cdp.eval(`document.getElementById('topbar-menu-btn').click()`);
+    await sleep(200);
+    const nocturnalCheck = await cdp.eval(`({
+      theme: document.documentElement.getAttribute('data-theme'),
+      colorScheme: getComputedStyle(document.documentElement).colorScheme,
+      themeColorMeta: document.getElementById('theme-color-meta')?.getAttribute('content')
+    })`);
+    assert.equal(nocturnalCheck.theme, 'nocturnal');
+    assert.equal(nocturnalCheck.colorScheme, 'dark');
+    assert.equal(nocturnalCheck.themeColorMeta, '#1b1613');
     await cdp.screenshot(`/tmp/${tag}_mobile_nocturnal.png`);
 
     // PWA Modal check
@@ -527,9 +571,45 @@ async function runFunnelTests(tag = 'funnel') {
     await cdp.eval(`document.querySelector('#pwa-install-modal .btn-secondary').click()`);
     await sleep(250);
 
-    // Reset theme back to parchment & verify Desktop viewport (1280x860)
-    await cdp.eval(`document.getElementById('theme-toggle-btn').click()`);
-    await sleep(250);
+    // Reset theme back to parchment & verify Daylight Tablet viewports (800x1067 portrait & 1067x800 landscape)
+    await cdp.eval(`document.getElementById('topbar-menu-btn').click()`);
+    await sleep(150);
+    await cdp.eval(`document.getElementById('topbar-theme-parchment').click()`);
+    await sleep(150);
+    await cdp.eval(`document.getElementById('topbar-menu-btn').click()`);
+    await sleep(200);
+
+    // 6. DAYLIGHT TABLET PORTRAIT (800x1067) & LANDSCAPE (1067x800) CHECKS
+    for (const [label, w, h] of [
+      ['Daylight Tablet Portrait (800x1067)', 800, 1067],
+      ['Daylight Tablet Landscape (1067x800)', 1067, 800]
+    ]) {
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width: w,
+        height: h,
+        deviceScaleFactor: 1.5,
+        mobile: true
+      });
+      await sleep(300);
+      await assertCleanMobilePage(cdp, label);
+      const tabletMetrics = await cdp.eval(`(() => {
+        const bottomNav = document.querySelector('.mobile-bottom-nav');
+        const desktopNav = document.querySelector('.desktop-masthead-nav');
+        const adventureGridCols = getComputedStyle(document.querySelector('.adventure-choice-grid')).gridTemplateColumns.split(' ').length;
+        return {
+          bottomNavVisible: bottomNav ? getComputedStyle(bottomNav).display !== 'none' : false,
+          desktopNavHidden: desktopNav ? getComputedStyle(desktopNav).display === 'none' : true,
+          adventureGridCols
+        };
+      })()`);
+      console.log(`6. ${label}:`, JSON.stringify(tabletMetrics));
+      assert.equal(tabletMetrics.bottomNavVisible, true, `${label} must show docked bottom tab bar`);
+      assert.equal(tabletMetrics.desktopNavHidden, true, `${label} must hide desktop nav from top bar`);
+      assert.equal(tabletMetrics.adventureGridCols, 2, `${label} must keep 2-column editorial cards`);
+    }
+    await cdp.screenshot(`/tmp/${tag}_tablet_home.png`);
+
+    // Verify Desktop viewport (1280x860)
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 1280,
       height: 860,
@@ -537,15 +617,20 @@ async function runFunnelTests(tag = 'funnel') {
       mobile: false
     });
     await sleep(350);
-    const desktopHomeOverflow = await cdp.eval(`document.documentElement.scrollWidth > window.innerWidth + 1`);
-    assert.equal(desktopHomeOverflow, false, 'Desktop Home must have zero horizontal overflow');
+    await assertCleanMobilePage(cdp, 'Desktop Home (1280x860)');
+    const desktopCheck = await cdp.eval(`(() => ({
+      bottomNavHidden: getComputedStyle(document.querySelector('.mobile-bottom-nav')).display === 'none',
+      desktopNavVisible: getComputedStyle(document.querySelector('.desktop-masthead-nav')).display !== 'none'
+    }))()`);
+    assert.equal(desktopCheck.bottomNavHidden, true, 'Desktop must hide mobile/tablet bottom nav');
+    assert.equal(desktopCheck.desktopNavVisible, true, 'Desktop must show inline top nav');
     await cdp.screenshot(`/tmp/${tag}_desktop_home.png`);
 
     await cdp.eval(`document.getElementById('adventure-auto-btn').click()`);
     await sleep(400);
     await cdp.screenshot(`/tmp/${tag}_desktop_tonight.png`);
 
-    console.log(`=== ALL ${tag.toUpperCase()} MOBILE & DESKTOP FUNNEL E2E ASSERTIONS PASSED! ===\n`);
+    console.log(`=== ALL ${tag.toUpperCase()} MOBILE, TABLET & DESKTOP FUNNEL E2E ASSERTIONS PASSED! ===\n`);
   } finally {
     cdp.close();
     proc.kill('SIGKILL');

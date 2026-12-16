@@ -5,9 +5,9 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#f9f4eb",
-  "theme_color": "#fbf8f1",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#f9f5ee",
+  "theme_color": "#f9f5ee",
   "categories": ["books", "education", "lifestyle"],
   "icons": [
     {

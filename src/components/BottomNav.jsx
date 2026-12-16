@@ -47,27 +47,28 @@ export default function BottomNav({
   ];
 
   return (
-    <nav className="mobile-bottom-nav" aria-label="Primary Mobile Navigation">
-      {items.map((item) => {
-        const Icon = item.icon;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            id={`bottom-nav-${item.id}`}
-            className={`bottom-nav-item ${item.active ? 'active' : ''}`}
-            onClick={item.onClick}
-            aria-current={item.active ? 'page' : undefined}
-          >
-            <div className="bottom-nav-icon-wrap">
-              <Icon size={19} strokeWidth={item.active ? 2.3 : 1.75} />
-              {item.badge ? <span className="bottom-nav-badge">{item.badge}</span> : null}
-            </div>
-            <span className="bottom-nav-label">{item.label}</span>
-          </button>
-        );
-      })}
+    <nav className="mobile-bottom-nav" aria-label="Primary Navigation">
+      <div className="bottom-nav-inner">
+        {items.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              id={`bottom-nav-${item.id}`}
+              className={`bottom-nav-item ${item.active ? 'active' : ''}`}
+              onClick={item.onClick}
+              aria-current={item.active ? 'page' : undefined}
+            >
+              <span className="bottom-nav-icon-wrap" aria-hidden="true">
+                <Icon size={20} strokeWidth={item.active ? 2.35 : 1.75} />
+                {item.badge ? <span className="bottom-nav-badge">{item.badge}</span> : null}
+              </span>
+              <span className="bottom-nav-label">{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
     </nav>
   );
 }
-

@@ -66,9 +66,9 @@ import {
 const STORAGE_KEY = 'bradbury_1000_user_state_v2';
 
 const THEME_COLORS = {
-  parchment: '#fbf8f1',
-  sepia: '#f3ead8',
-  nocturnal: '#1b1714'
+  parchment: '#f9f5ee',
+  sepia: '#efe5d4',
+  nocturnal: '#1b1613'
 };
 
 const DEFAULT_USER_STATE = {
@@ -232,10 +232,19 @@ export default function App() {
 
   useEffect(() => {
     const theme = userState.profile.theme || 'parchment';
-    document.documentElement.setAttribute('data-theme', theme);
+    const themeColor = THEME_COLORS[theme] || THEME_COLORS.parchment;
+    const colorScheme = theme === 'nocturnal' ? 'dark' : 'light';
+    const root = document.documentElement;
+    root.setAttribute('data-theme', theme);
+    root.style.colorScheme = colorScheme;
+    root.style.backgroundColor = themeColor;
     const metaTheme = document.getElementById('theme-color-meta');
     if (metaTheme) {
-      metaTheme.setAttribute('content', THEME_COLORS[theme] || THEME_COLORS.parchment);
+      metaTheme.setAttribute('content', themeColor);
+    }
+    const metaScheme = document.getElementById('color-scheme-meta');
+    if (metaScheme) {
+      metaScheme.setAttribute('content', colorScheme);
     }
   }, [userState.profile.theme]);
 
@@ -877,6 +886,17 @@ export default function App() {
     }));
   }
 
+  function handleSelectTheme(nextTheme) {
+    if (!THEME_COLORS[nextTheme]) return;
+    setUserState((prev) => ({
+      ...prev,
+      profile: {
+        ...prev.profile,
+        theme: nextTheme
+      }
+    }));
+  }
+
   function handleUpdateProfile(patch) {
     setUserState((prev) => ({
       ...prev,
@@ -894,6 +914,7 @@ export default function App() {
         soundEnabled={soundEnabled}
         onToggleSound={handleToggleSound}
         onToggleTheme={handleToggleTheme}
+        onSelectTheme={handleSelectTheme}
         onOpenSearch={() =>
           openSearchModal(currentView === 'shelf' ? selectedCategory : 'all')
         }
@@ -906,6 +927,7 @@ export default function App() {
           setShowExternalModal(true);
         }}
         onOpenProfileModal={() => setShowProfileModal(true)}
+        onOpenPwaModal={() => setShowPwaModal(true)}
         authUser={authUser}
         syncStatus={syncStatus}
         onSignIn={handleSignIn}

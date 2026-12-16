@@ -284,9 +284,10 @@ export function PwaInstallModal({ deferredPrompt, onTriggerInstall, onClose, cat
         </div>
 
         <p className="modal-subtext" style={{ marginTop: '0.85rem' }}>
-          Install <strong>Bradbury 1000</strong> to your phone&rsquo;s Home Screen for a full-screen,
-          distraction-free bedside reading experience with complete offline access to all 100 Poems,
-          100 Short Stories, 100 Essays, and {personalCount} Korea, U.S. &amp; San Francisco Chronicles &amp; Series.
+          Install <strong>Bradbury 1000</strong> to your phone or tablet&rsquo;s Home Screen for a
+          full-screen, distraction-free reading experience with complete offline access to all 100
+          Poems, 100 Short Stories, 100 Essays, and {personalCount} Korea, U.S. &amp; San Francisco
+          Chronicles &amp; Series.
         </p>
 
         <div className="pwa-steps-grid">

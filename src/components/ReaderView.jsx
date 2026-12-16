@@ -146,14 +146,14 @@ export default function ReaderView({
             <span>Aa</span>
           </button>
 
-          <div className="slot-actions hide-on-mobile">
+          <div className="slot-actions reader-desktop-actions">
             <button
               type="button"
               id="reader-elevenreader-share-btn"
               className="btn-secondary"
               onClick={() => onShareElevenReader(item)}
             >
-              <Headphones size={15} />
+              <Headphones size={15} aria-hidden="true" />
               <span>ElevenReader</span>
             </button>
 
@@ -163,22 +163,9 @@ export default function ReaderView({
               className="btn-secondary"
               onClick={() => onDownloadEpub(item)}
             >
-              <Download size={15} />
+              <Download size={15} aria-hidden="true" />
               <span>.EPUB</span>
             </button>
-
-            {item.staticUrl && (
-              <a
-                href={item.staticUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="icon-btn"
-                title="Open raw static HTML Reader URL for ElevenReader URL Import"
-              >
-                <ExternalLink size={14} />
-                <span>Static URL</span>
-              </a>
-            )}
 
             <button
               type="button"
@@ -188,12 +175,12 @@ export default function ReaderView({
             >
               {isCompleted ? (
                 <>
-                  <CheckCircle2 size={15} />
+                  <CheckCircle2 size={15} aria-hidden="true" />
                   <span>Completed</span>
                 </>
               ) : (
                 <>
-                  <Circle size={15} />
+                  <Circle size={15} aria-hidden="true" />
                   <span>Mark Read</span>
                 </>
               )}
@@ -450,6 +437,18 @@ export default function ReaderView({
 
         <div className="reader-bottom-bar">
           <div className="slot-actions">
+            {item.staticUrl && (
+              <a
+                href={item.staticUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-secondary"
+                title="Open raw static HTML Reader URL for ElevenReader URL Import"
+              >
+                <ExternalLink size={14} aria-hidden="true" />
+                <span>Static URL</span>
+              </a>
+            )}
             {item.standardEbooksUrl && (
               <a
                 href={item.standardEbooksUrl}
@@ -457,7 +456,7 @@ export default function ReaderView({
                 rel="noopener noreferrer"
                 className="btn-secondary"
               >
-                <BookOpen size={14} />
+                <BookOpen size={14} aria-hidden="true" />
                 <span>Standard Ebooks</span>
               </a>
             )}
@@ -468,7 +467,7 @@ export default function ReaderView({
                 rel="noopener noreferrer"
                 className="btn-secondary"
               >
-                <ExternalLink size={14} />
+                <ExternalLink size={14} aria-hidden="true" />
                 <span>Source Archive</span>
               </a>
             )}
@@ -527,47 +526,53 @@ export default function ReaderView({
         )}
       </article>
 
-      {/* Fixed Thumb-Zone Mobile Reader Action Bar */}
-      <div className="mobile-reader-action-bar" aria-label="Mobile Reader Actions">
-        <button
-          type="button"
-          id="mobile-reader-eleven-btn"
-          className="reader-bar-btn"
-          onClick={() => onShareElevenReader(item)}
-        >
-          <Headphones size={17} />
-          <span>ElevenReader</span>
-        </button>
+      {/* Fixed Thumb-Zone Mobile & Tablet Reader Action Bar */}
+      <div className="mobile-reader-action-bar" aria-label="Reader Actions">
+        <div className="reader-action-bar-inner">
+          <button
+            type="button"
+            id="mobile-reader-eleven-btn"
+            className="reader-bar-btn"
+            onClick={() => onShareElevenReader(item)}
+          >
+            <Headphones size={18} aria-hidden="true" />
+            <span>ElevenReader</span>
+          </button>
 
-        <button
-          type="button"
-          id="mobile-reader-epub-btn"
-          className="reader-bar-btn"
-          onClick={() => onDownloadEpub(item)}
-        >
-          <Download size={17} />
-          <span>.EPUB</span>
-        </button>
+          <button
+            type="button"
+            id="mobile-reader-epub-btn"
+            className="reader-bar-btn"
+            onClick={() => onDownloadEpub(item)}
+          >
+            <Download size={18} aria-hidden="true" />
+            <span>.EPUB</span>
+          </button>
 
-        <button
-          type="button"
-          id="mobile-reader-analysis-btn"
-          className="reader-bar-btn"
-          onClick={scrollToAnalysis}
-        >
-          <Sparkles size={17} />
-          <span>Analysis</span>
-        </button>
+          <button
+            type="button"
+            id="mobile-reader-analysis-btn"
+            className="reader-bar-btn"
+            onClick={scrollToAnalysis}
+          >
+            <Sparkles size={18} aria-hidden="true" />
+            <span>Analysis</span>
+          </button>
 
-        <button
-          type="button"
-          id="mobile-reader-done-btn"
-          className={`reader-bar-btn primary-done ${isCompleted ? 'done' : ''}`}
-          onClick={() => onToggleComplete(item)}
-        >
-          {isCompleted ? <CheckCircle2 size={17} /> : <Circle size={17} />}
-          <span>{isCompleted ? 'Completed' : 'Mark Done'}</span>
-        </button>
+          <button
+            type="button"
+            id="mobile-reader-done-btn"
+            className={`reader-bar-btn primary-done ${isCompleted ? 'done' : ''}`}
+            onClick={() => onToggleComplete(item)}
+          >
+            {isCompleted ? (
+              <CheckCircle2 size={18} aria-hidden="true" />
+            ) : (
+              <Circle size={18} aria-hidden="true" />
+            )}
+            <span>{isCompleted ? 'Completed' : 'Mark Done'}</span>
+          </button>
+        </div>
       </div>
     </div>
   );

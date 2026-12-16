@@ -11,7 +11,8 @@
 
     <!-- PWA & iOS/Android Standalone Configuration -->
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#fbf8f1" id="theme-color-meta" />
+    <meta name="color-scheme" content="light dark" id="color-scheme-meta" />
+    <meta name="theme-color" content="#f9f5ee" id="theme-color-meta" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -19,6 +20,27 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+
+    <!-- Sync saved theme, color-scheme & theme-color before first paint to prevent white flashes or mismatched Android system bars -->
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('bradbury_1000_user_state_v2');
+          var theme = (raw && JSON.parse(raw)?.profile?.theme) || 'parchment';
+          var colors = { parchment: '#f9f5ee', sepia: '#efe5d4', nocturnal: '#1b1613' };
+          var color = colors[theme] || colors.parchment;
+          var scheme = theme === 'nocturnal' ? 'dark' : 'light';
+          var root = document.documentElement;
+          root.setAttribute('data-theme', theme);
+          root.style.colorScheme = scheme;
+          root.style.backgroundColor = color;
+          var metaTheme = document.getElementById('theme-color-meta');
+          if (metaTheme) metaTheme.setAttribute('content', color);
+          var metaScheme = document.getElementById('color-scheme-meta');
+          if (metaScheme) metaScheme.setAttribute('content', scheme);
+        } catch (_) {}
+      })();
+    </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
